@@ -1,22 +1,15 @@
 
 import curses
 
+from interfaz import configurar_interfaz, mostrar_bienvenida
+
 
 def main(stdscr):
-    curses.curs_set(0)
-    curses.start_color()
-
-    curses.init_pair(1, curses.COLOR_CYAN, curses.COLOR_BLACK)
+    """Controla la ejecución principal del programa."""
+    configurar_interfaz()
 
     while True:
-        stdscr.clear()
-
-        stdscr.addstr(1, 2, "EXPLORADOR DE ARCHIVOS", curses.color_pair(1))
-        stdscr.addstr(3, 2, "Proyecto Equipo 7 - UTH")
-        stdscr.addstr(5, 2, "Bienvenido al sistema")
-        stdscr.addstr(7, 2, "Presiona Q para salir")
-
-        stdscr.refresh()
+        mostrar_bienvenida(stdscr)
 
         tecla = stdscr.getch()
 
