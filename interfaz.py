@@ -9,10 +9,39 @@ def configurar_interfaz():
 
     curses.init_pair(1, curses.COLOR_CYAN, curses.COLOR_BLACK)
     curses.init_pair(2, curses.COLOR_WHITE, curses.COLOR_BLACK)
+    curses.init_pair(3, curses.COLOR_BLACK, curses.COLOR_CYAN)
 
 
-def dibujar_panel(alto, ancho, fila, columna, titulo, activo):
-    """Crea y dibuja un panel independiente."""
+def dibujar_archivos(ventana, archivos, seleccion, activo):
+    """Muestra los archivos y resalta el seleccionado."""
+    alto, ancho = ventana.getmaxyx()
+
+    capacidad = alto - 4
+    inicio = max(0, seleccion - capacidad + 1)
+
+    visibles = archivos[inicio:inicio + capacidad]
+
+    for indice, archivo in enumerate(visibles, start=inicio):
+        fila = indice - inicio + 3
+
+        if archivo.is_dir():
+            nombre = f"[DIR] {archivo.name}"
+            color = curses.color_pair(1)
+        else:
+            nombre = archivo.name
+            color = curses.color_pair(2)
+
+        if activo and indice == seleccion:
+            color = curses.color_pair(3)
+
+        texto = nombre[:ancho - 4].ljust(ancho - 4)
+
+        ventana.addnstr(fila, 2, texto, ancho - 4, color)
+
+
+def dibujar_panel(alto, ancho, fila, columna,
+                  titulo, activo, ruta, archivos, seleccion):
+    """Crea un panel y muestra su contenido."""
     ventana = curses.newwin(alto, ancho, fila, columna)
 
     color = curses.color_pair(1 if activo else 2)
@@ -22,10 +51,15 @@ def dibujar_panel(alto, ancho, fila, columna, titulo, activo):
     ventana.addnstr(0, 2, titulo, ancho - 4)
     ventana.attroff(color)
 
+    ventana.addnstr(1, 2, str(ruta), ancho - 4)
+
+    dibujar_archivos(ventana, archivos, seleccion, activo)
+
     ventana.refresh()
 
 
-def mostrar_paneles(stdscr, panel_activo):
+def mostrar_paneles(stdscr, panel_activo, rutas,
+                     archivos, selecciones):
     """Organiza los dos paneles en la terminal."""
     stdscr.erase()
 
@@ -34,6 +68,7 @@ def mostrar_paneles(stdscr, panel_activo):
     if alto < 10 or ancho < 50:
         if ancho > 1:
             stdscr.addnstr(0, 0, "Amplia la terminal", ancho - 1)
+
         stdscr.refresh()
         return
 
@@ -45,19 +80,22 @@ def mostrar_paneles(stdscr, panel_activo):
         curses.color_pair(1)
     )
 
-    stdscr.addstr(
+    stdscr.addnstr(
         alto - 2, 2,
-        "TAB: Cambiar panel | Q: Salir"
+        "Flechas: Mover | TAB: Cambiar panel | Q: Salir",
+        ancho - 3
     )
 
     stdscr.refresh()
 
     dibujar_panel(
         alto_panel, ancho_panel, 2, 0,
-        "Panel izquierdo", panel_activo == 0
+        "Panel izquierdo", panel_activo == 0,
+        rutas[0], archivos[0], selecciones[0]
     )
 
     dibujar_panel(
         alto_panel, ancho - ancho_panel, 2, ancho_panel,
-        "Panel derecho", panel_activo == 1
+        "Panel derecho", panel_activo == 1,
+        rutas[1], archivos[1], selecciones[1]
     )
