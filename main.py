@@ -12,6 +12,7 @@ from controlador import (
     transferir_archivo,
     visualizar_elemento,
 )
+from controlador_extras import modificar_permisos
 from interfaz import configurar_interfaz, mostrar_paneles
 from navegacion import (
     entrar_directorio,
@@ -83,6 +84,7 @@ def main(stdscr):
                 alto - 1,
                 2,
                 mensaje or (
+                    "P: Permisos | "
                     "1: Config | 2: Ren | 3: Ver | "
                     "4: Buscar | 5: Copiar | 6: Mover | "
                     "7: Crear | 8: Eliminar | 9: Papelera"
@@ -244,6 +246,16 @@ def main(stdscr):
         elif tecla == ord("9"):
             mensaje = recuperar_elemento(
                 stdscr,
+                rutas,
+                archivos,
+                selecciones,
+            )
+
+        # Cambiar permisos de archivos y carpetas.
+        elif tecla in (ord("p"), ord("P")):
+            mensaje = modificar_permisos(
+                stdscr,
+                panel_activo,
                 rutas,
                 archivos,
                 selecciones,
