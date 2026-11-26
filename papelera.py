@@ -1,5 +1,6 @@
 
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -10,13 +11,28 @@ RUTA_PAPELERA = Path.home() / ".papelera-explorador"
 
 
 def inicializar_papelera():
-    """Crea el directorio de la papelera."""
-    RUTA_PAPELERA.mkdir(mode=0o700, exist_ok=True)
-
+    """Crea y protege el directorio de la papelera."""
     if RUTA_PAPELERA.is_symlink():
-        raise ValueError("La papelera no puede ser un enlace simbolico.")
+        raise ValueError(
+            "La papelera no puede ser un enlace simbolico."
+        )
 
-    return RUTA_PAPELERA
+    RUTA_PAPELERA.mkdir(
+        mode=0o700,
+        exist_ok=True,
+    )
+
+    if not RUTA_PAPELERA.is_dir():
+        raise ValueError("La ruta de papelera no es valida.")
+
+    if RUTA_PAPELERA.stat().st_uid != os.getuid():
+        raise PermissionError(
+            "La papelera pertenece a otro usuario."
+        )
+
+    RUTA_PAPELERA.chmod(0o700)
+
+    return RUTA_PAPELERA.resolve()
 
 
 def enviar_papelera(ruta):
@@ -24,13 +40,22 @@ def enviar_papelera(ruta):
     origen = Path(ruta).absolute()
     papelera = inicializar_papelera()
 
+    if not origen.exists() and not origen.is_symlink():
+        raise FileNotFoundError(
+            "El elemento de origen no existe."
+        )
+
     ruta_real = origen.parent.resolve() / origen.name
 
     if ruta_real == papelera or papelera in ruta_real.parents:
-        raise ValueError("El elemento ya pertenece a la papelera.")
+        raise ValueError(
+            "El elemento ya pertenece a la papelera."
+        )
 
     if ruta_real in papelera.parents:
-        raise ValueError("No puedes mover un directorio padre de la papelera.")
+        raise ValueError(
+            "No puedes mover un directorio padre de la papelera."
+        )
 
     identificador = uuid4().hex
 
@@ -57,6 +82,8 @@ def enviar_papelera(ruta):
             encoding="utf-8",
         )
 
+        registro.chmod(0o600)
+
         mover_archivo(origen, destino)
 
     except (OSError, ValueError):
@@ -71,6 +98,9 @@ def enviar_papelera(ruta):
 
 def leer_registro(contenedor):
     """Obtiene y valida los metadatos de un elemento."""
+    if contenedor.is_symlink() or not contenedor.is_dir():
+        raise ValueError("Contenedor no valido.")
+
     for nombre in ("informacion.json", "metadatos.json"):
         registro = contenedor / nombre
 
@@ -82,15 +112,29 @@ def leer_registro(contenedor):
                 registro.read_text(encoding="utf-8")
             )
 
+            if not isinstance(datos, dict):
+                continue
+
             nombre_archivo = datos["nombre"]
+
+            if not isinstance(nombre_archivo, str):
+                continue
 
             if (
                 not nombre_archivo
                 or nombre_archivo in (".", "..")
                 or "/" in nombre_archivo
+                or "\x00" in nombre_archivo
                 or datos["identificador"] != contenedor.name
             ):
                 continue
+
+            if UUID(contenedor.name).hex != contenedor.name:
+                continue
+
+            datetime.fromisoformat(
+                datos["fecha_eliminacion"]
+            )
 
             original = Path(datos["ruta_original"])
             archivo = contenedor / nombre_archivo
@@ -110,7 +154,9 @@ def leer_registro(contenedor):
         except (OSError, ValueError, KeyError, TypeError):
             continue
 
-    raise ValueError("No se encontraron metadatos validos.")
+    raise ValueError(
+        "No se encontraron metadatos validos."
+    )
 
 
 def listar_papelera():
@@ -123,6 +169,7 @@ def listar_papelera():
             try:
                 _, datos = leer_registro(contenedor)
                 elementos.append(datos)
+
             except ValueError:
                 continue
 
@@ -142,7 +189,9 @@ def restaurar_archivo(identificador):
     contenedor = papelera / identificador
 
     if not contenedor.is_dir() or contenedor.is_symlink():
-        raise ValueError("El elemento no existe en la papelera.")
+        raise ValueError(
+            "El elemento no existe en la papelera."
+        )
 
     registro, datos = leer_registro(contenedor)
 
@@ -152,10 +201,14 @@ def restaurar_archivo(identificador):
     destino_real = destino.parent.resolve() / destino.name
 
     if destino_real == papelera or papelera in destino_real.parents:
-        raise ValueError("No puedes restaurar dentro de la papelera.")
+        raise ValueError(
+            "No puedes restaurar dentro de la papelera."
+        )
 
     if not destino.parent.is_dir():
-        raise FileNotFoundError("La carpeta original ya no existe.")
+        raise FileNotFoundError(
+            "La carpeta original ya no existe."
+        )
 
     mover_archivo(origen, destino)
 

@@ -13,19 +13,48 @@ def validar_destino(destino):
     return destino
 
 
+def validar_origen(origen):
+    """Comprueba que el elemento de origen exista."""
+    origen = Path(origen)
+
+    if not origen.exists() and not origen.is_symlink():
+        raise FileNotFoundError("El elemento de origen no existe.")
+
+    return origen
+
+
+def validar_directorio(origen, destino):
+    """Evita operaciones dentro del propio directorio."""
+    if origen.is_dir() and not origen.is_symlink():
+        ruta_origen = origen.resolve()
+        ruta_destino = destino.resolve()
+
+        if (
+            ruta_origen == ruta_destino
+            or ruta_origen in ruta_destino.parents
+        ):
+            raise ValueError(
+                "No puedes copiar o mover una carpeta "
+                "dentro de si misma."
+            )
+
+
 def copiar_archivo(origen, destino):
     """Copia archivos o directorios."""
-    origen = Path(origen)
+    origen = validar_origen(origen)
     destino = validar_destino(destino)
+
+    validar_directorio(origen, destino)
 
     if origen.is_symlink():
         destino.symlink_to(origen.readlink())
 
     elif origen.is_dir():
-        if origen.resolve() in destino.resolve().parents:
-            raise ValueError("No puedes copiar una carpeta dentro de si misma.")
-
-        shutil.copytree(origen, destino, symlinks=True)
+        shutil.copytree(
+            origen,
+            destino,
+            symlinks=True,
+        )
 
     else:
         shutil.copy2(origen, destino)
@@ -34,9 +63,11 @@ def copiar_archivo(origen, destino):
 
 
 def mover_archivo(origen, destino):
-    """Mueve archivos o directorios."""
-    origen = Path(origen)
+    """Mueve archivos o directorios de forma controlada."""
+    origen = validar_origen(origen)
     destino = validar_destino(destino)
+
+    validar_directorio(origen, destino)
 
     shutil.move(str(origen), str(destino))
 
@@ -45,15 +76,20 @@ def mover_archivo(origen, destino):
 
 def renombrar_archivo(ruta, nuevo_nombre):
     """Cambia el nombre de un archivo o directorio."""
-    ruta = Path(ruta)
+    ruta = validar_origen(ruta)
 
     if not nuevo_nombre.strip() or nuevo_nombre in (".", ".."):
         raise ValueError("Nombre no valido.")
 
-    if "/" in nuevo_nombre:
-        raise ValueError("Introduce solamente un nombre.")
+    if "/" in nuevo_nombre or "\x00" in nuevo_nombre:
+        raise ValueError("Introduce solamente un nombre valido.")
 
-    destino = validar_destino(ruta.with_name(nuevo_nombre))
+    if len(nuevo_nombre.encode("utf-8")) > 255:
+        raise ValueError("El nombre es demasiado largo.")
+
+    destino = validar_destino(
+        ruta.with_name(nuevo_nombre)
+    )
 
     ruta.rename(destino)
 
