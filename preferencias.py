@@ -1,8 +1,16 @@
 
-from configuracion import Configuracion
+from configuracion import (
+    cargar_configuracion,
+    guardar_configuracion,
+)
 from navegacion import listar_archivos, mover_seleccion
 
-config = Configuracion()
+config = cargar_configuracion()
+
+
+def guardar_preferencias():
+    """Almacena las preferencias actuales."""
+    return guardar_configuracion(config)
 
 
 def obtener_archivos(ruta):

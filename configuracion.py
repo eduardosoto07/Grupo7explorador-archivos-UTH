@@ -1,6 +1,18 @@
 
 import curses
-from dataclasses import dataclass
+import json
+import os
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+RUTA_CONFIGURACION = Path.home() / ".explorador-config.json"
+
+CRITERIOS_VALIDOS = (
+    "nombre",
+    "tamano",
+    "fecha",
+)
 
 
 @dataclass
@@ -10,6 +22,104 @@ class Configuracion:
     criterio: str = "nombre"
     descendente: bool = False
     mostrar_ocultos: bool = False
+
+
+def cargar_configuracion(ruta=None):
+    """Carga las preferencias almacenadas en JSON."""
+    ruta = (
+        RUTA_CONFIGURACION
+        if ruta is None
+        else Path(ruta)
+    )
+
+    config = Configuracion()
+
+    try:
+        if ruta.is_symlink() or not ruta.is_file():
+            return config
+
+        datos = json.loads(
+            ruta.read_text(encoding="utf-8")
+        )
+
+        if not isinstance(datos, dict):
+            return config
+
+        criterio = datos.get("criterio")
+
+        if criterio in CRITERIOS_VALIDOS:
+            config.criterio = criterio
+
+        descendente = datos.get("descendente")
+
+        if isinstance(descendente, bool):
+            config.descendente = descendente
+
+        mostrar_ocultos = datos.get("mostrar_ocultos")
+
+        if isinstance(mostrar_ocultos, bool):
+            config.mostrar_ocultos = mostrar_ocultos
+
+    except (OSError, ValueError):
+        return Configuracion()
+
+    return config
+
+
+def guardar_configuracion(config, ruta=None):
+    """Guarda las preferencias mediante escritura atomica."""
+    ruta = (
+        RUTA_CONFIGURACION
+        if ruta is None
+        else Path(ruta)
+    )
+
+    if config.criterio not in CRITERIOS_VALIDOS:
+        raise ValueError("Criterio de ordenamiento no valido.")
+
+    if not isinstance(config.descendente, bool):
+        raise TypeError("Orden no valido.")
+
+    if not isinstance(config.mostrar_ocultos, bool):
+        raise TypeError("Visibilidad no valida.")
+
+    if ruta.is_symlink():
+        raise ValueError(
+            "La configuracion no puede ser un enlace simbolico."
+        )
+
+    temporal = None
+
+    try:
+        with NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=ruta.parent,
+            prefix=".config-",
+            delete=False,
+        ) as archivo:
+            temporal = Path(archivo.name)
+
+            json.dump(
+                asdict(config),
+                archivo,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+            archivo.write("\n")
+            archivo.flush()
+            os.fsync(archivo.fileno())
+
+        temporal.chmod(0o600)
+
+        os.replace(temporal, ruta)
+
+    finally:
+        if temporal is not None:
+            temporal.unlink(missing_ok=True)
+
+    return ruta
 
 
 def dibujar_configuracion(stdscr, config):

@@ -12,6 +12,7 @@ from papelera import enviar_papelera, restaurar_archivo
 from preferencias import (
     actualizar_vistas,
     config,
+    guardar_preferencias,
     obtener_archivos,
 )
 from visor import mostrar_visor
@@ -27,28 +28,40 @@ def actualizar_paneles(rutas, archivos, selecciones):
 def configurar_explorador(
     stdscr, rutas, archivos, selecciones
 ):
-    """Modifica las preferencias de visualizacion."""
+    """Modifica y guarda las preferencias de visualizacion."""
     anteriores = (
         config.criterio,
         config.descendente,
         config.mostrar_ocultos,
     )
 
+    archivos_anteriores = archivos[:]
+    selecciones_anteriores = selecciones[:]
+
     mostrar_configuracion(stdscr, config)
 
     try:
-        actualizar_paneles(rutas, archivos, selecciones)
+        actualizar_paneles(
+            rutas,
+            archivos,
+            selecciones,
+        )
 
-    except (OSError, ValueError) as error:
+        guardar_preferencias()
+
+    except (OSError, ValueError, TypeError) as error:
         (
             config.criterio,
             config.descendente,
             config.mostrar_ocultos,
         ) = anteriores
 
-        return f"Error: {error}"
+        archivos[:] = archivos_anteriores
+        selecciones[:] = selecciones_anteriores
 
-    return "Configuracion aplicada correctamente."
+        return f"Error al guardar configuracion: {error}"
+
+    return "Configuracion aplicada y guardada correctamente."
 
 
 def transferir_archivo(
