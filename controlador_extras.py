@@ -6,6 +6,8 @@ from permisos import (
     validar_permisos,
 )
 from preferencias import actualizar_vistas
+from tamano import calcular_tamano
+from utilidades import formatear_tamano
 
 
 def modificar_permisos(
@@ -63,3 +65,34 @@ def modificar_permisos(
         )
 
     return f"Permisos modificados correctamente: {resultado}"
+
+
+def consultar_tamano(
+    stdscr, panel, archivos, selecciones
+):
+    """Calcula el tamano total del elemento seleccionado."""
+    if not archivos[panel]:
+        return "No hay archivos seleccionados."
+
+    elemento = archivos[panel][selecciones[panel]]
+
+    try:
+        if elemento.is_dir():
+            mensaje = (
+                f"Calcular tamano total de "
+                f"{elemento.name}?"
+            )
+
+            if not confirmar_operacion(stdscr, mensaje):
+                return "Operacion cancelada."
+
+        total = calcular_tamano(elemento)
+        resultado = formatear_tamano(total)
+
+    except (OSError, ValueError) as error:
+        return f"Error: {error}"
+
+    return (
+        f"Tamano total: {resultado} "
+        f"({total:,} bytes) - {elemento.name}"
+    )

@@ -12,7 +12,10 @@ from controlador import (
     transferir_archivo,
     visualizar_elemento,
 )
-from controlador_extras import modificar_permisos
+from controlador_extras import (
+    consultar_tamano,
+    modificar_permisos,
+)
 from interfaz import configurar_interfaz, mostrar_paneles
 from navegacion import (
     entrar_directorio,
@@ -84,7 +87,7 @@ def main(stdscr):
                 alto - 1,
                 2,
                 mensaje or (
-                    "P: Permisos | "
+                    "P: Permisos | T: Tamano | "
                     "1: Config | 2: Ren | 3: Ver | "
                     "4: Buscar | 5: Copiar | 6: Mover | "
                     "7: Crear | 8: Eliminar | 9: Papelera"
@@ -251,12 +254,21 @@ def main(stdscr):
                 selecciones,
             )
 
-        # Cambiar permisos de archivos y carpetas.
+        # Cambiar permisos.
         elif tecla in (ord("p"), ord("P")):
             mensaje = modificar_permisos(
                 stdscr,
                 panel_activo,
                 rutas,
+                archivos,
+                selecciones,
+            )
+
+        # Calcular tamano total.
+        elif tecla in (ord("t"), ord("T")):
+            mensaje = consultar_tamano(
+                stdscr,
+                panel_activo,
                 archivos,
                 selecciones,
             )
