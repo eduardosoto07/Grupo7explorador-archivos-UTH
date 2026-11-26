@@ -3,6 +3,7 @@ import curses
 from pathlib import Path
 
 from controlador import (
+    buscar_elemento,
     crear_directorio,
     eliminar_elemento,
     recuperar_elemento,
@@ -67,8 +68,9 @@ def main(stdscr):
                 alto - 1,
                 2,
                 mensaje or (
-                    "2: Renombrar | 3: Ver | 5: Copiar | "
-                    "6: Mover | 7: Crear | 8: Eliminar | 9: Papelera"
+                    "2: Ren | 3: Ver | 4: Buscar | "
+                    "5: Copiar | 6: Mover | 7: Crear | "
+                    "8: Eliminar | 9: Papelera"
                 ),
                 ancho - 3,
             )
@@ -143,7 +145,7 @@ def main(stdscr):
             except OSError as error:
                 mensaje = f"Error de acceso: {error}"
 
-        # Renombrar.
+        # Renombrar archivo o carpeta.
         elif tecla == ord("2"):
             mensaje = renombrar_elemento(
                 stdscr,
@@ -158,6 +160,16 @@ def main(stdscr):
             mensaje = visualizar_elemento(
                 stdscr,
                 panel_activo,
+                archivos,
+                selecciones,
+            )
+
+        # Buscar archivos y carpetas.
+        elif tecla == ord("4"):
+            mensaje = buscar_elemento(
+                stdscr,
+                panel_activo,
+                rutas,
                 archivos,
                 selecciones,
             )

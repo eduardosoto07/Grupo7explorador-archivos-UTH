@@ -1,4 +1,5 @@
 
+from buscador import buscar_archivos
 from dialogos import confirmar_operacion, solicitar_texto
 from navegacion import listar_archivos, mover_seleccion
 from operaciones import (
@@ -9,6 +10,7 @@ from operaciones import (
 )
 from papelera import enviar_papelera, restaurar_archivo
 from visor import mostrar_visor
+from vista_buscador import seleccionar_resultado
 from vista_papelera import seleccionar_papelera
 
 
@@ -234,3 +236,59 @@ def visualizar_elemento(
         return f"Error: {error}"
 
     return "Visor cerrado correctamente."
+
+
+def buscar_elemento(
+    stdscr, panel, rutas, archivos, selecciones
+):
+    """Busca elementos y navega al resultado seleccionado."""
+    consulta = solicitar_texto(
+        stdscr,
+        "BUSCAR ARCHIVOS",
+        "Introduce un nombre o extension:",
+    )
+
+    if consulta is None:
+        return "Busqueda cancelada."
+
+    if not consulta.strip():
+        return "Introduce un texto para buscar."
+
+    try:
+        ruta_busqueda = rutas[panel]
+
+        resultados = buscar_archivos(
+            ruta_busqueda,
+            consulta,
+        )
+
+        if not resultados:
+            return "No se encontraron coincidencias."
+
+        elemento = seleccionar_resultado(
+            stdscr,
+            ruta_busqueda,
+            consulta,
+            resultados,
+        )
+
+        if elemento is None:
+            return "Busqueda cancelada."
+
+        nueva_ruta = elemento.parent
+
+        nuevos_archivos = listar_archivos(nueva_ruta)
+
+        if elemento not in nuevos_archivos:
+            return "El elemento ya no esta disponible."
+
+        nueva_seleccion = nuevos_archivos.index(elemento)
+
+        rutas[panel] = nueva_ruta
+        archivos[panel] = nuevos_archivos
+        selecciones[panel] = nueva_seleccion
+
+    except (OSError, ValueError) as error:
+        return f"Error: {error}"
+
+    return f"Elemento encontrado: {elemento.name}"
