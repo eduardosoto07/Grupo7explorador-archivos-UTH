@@ -4,6 +4,8 @@ from pathlib import Path
 
 from controlador import (
     crear_directorio,
+    eliminar_elemento,
+    recuperar_elemento,
     renombrar_elemento,
     transferir_archivo,
 )
@@ -65,7 +67,8 @@ def main(stdscr):
                 2,
                 mensaje or (
                     "2: Renombrar | 5: Copiar | "
-                    "6: Mover | 7: Crear carpeta"
+                    "6: Mover | 7: Crear | "
+                    "8: Eliminar | 9: Papelera"
                 ),
                 ancho - 3,
             )
@@ -150,7 +153,7 @@ def main(stdscr):
                 selecciones,
             )
 
-        # Copiar archivo al panel contrario.
+        # Copiar al panel contrario.
         elif tecla == ord("5"):
             mensaje = transferir_archivo(
                 stdscr,
@@ -160,7 +163,7 @@ def main(stdscr):
                 selecciones,
             )
 
-        # Mover archivo al panel contrario.
+        # Mover al panel contrario.
         elif tecla == ord("6"):
             mensaje = transferir_archivo(
                 stdscr,
@@ -171,11 +174,30 @@ def main(stdscr):
                 mover=True,
             )
 
-        # Crear una carpeta en el panel activo.
+        # Crear una carpeta.
         elif tecla == ord("7"):
             mensaje = crear_directorio(
                 stdscr,
                 panel_activo,
+                rutas,
+                archivos,
+                selecciones,
+            )
+
+        # Enviar un elemento a la papelera.
+        elif tecla == ord("8"):
+            mensaje = eliminar_elemento(
+                stdscr,
+                panel_activo,
+                rutas,
+                archivos,
+                selecciones,
+            )
+
+        # Consultar y restaurar desde la papelera.
+        elif tecla == ord("9"):
+            mensaje = recuperar_elemento(
+                stdscr,
                 rutas,
                 archivos,
                 selecciones,

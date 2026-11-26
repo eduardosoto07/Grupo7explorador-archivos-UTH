@@ -7,6 +7,8 @@ from operaciones import (
     mover_archivo,
     renombrar_archivo,
 )
+from papelera import enviar_papelera, restaurar_archivo
+from vista_papelera import seleccionar_papelera
 
 
 def actualizar_paneles(rutas, archivos, selecciones):
@@ -147,3 +149,68 @@ def crear_directorio(
         return "Carpeta creada. Error al actualizar paneles."
 
     return "Carpeta creada correctamente."
+
+
+def eliminar_elemento(
+    stdscr, panel, rutas, archivos, selecciones
+):
+    """Envia el elemento seleccionado a la papelera."""
+    if not archivos[panel]:
+        return "No hay archivos seleccionados."
+
+    origen = archivos[panel][selecciones[panel]]
+
+    try:
+        ruta_real = origen.resolve()
+
+        for ruta in rutas:
+            if ruta.resolve().is_relative_to(ruta_real):
+                return "No puedes eliminar una carpeta en uso."
+
+        mensaje = f"Enviar a la papelera: {origen}?"
+
+        if not confirmar_operacion(stdscr, mensaje):
+            return "Operacion cancelada."
+
+        enviar_papelera(origen)
+
+    except (OSError, ValueError, RuntimeError) as error:
+        return f"Error: {error}"
+
+    try:
+        actualizar_paneles(rutas, archivos, selecciones)
+    except OSError:
+        return "Elemento eliminado. Error al actualizar paneles."
+
+    return "Elemento enviado a la papelera correctamente."
+
+
+def recuperar_elemento(
+    stdscr, rutas, archivos, selecciones
+):
+    """Selecciona y restaura un elemento de la papelera."""
+    try:
+        elemento = seleccionar_papelera(stdscr)
+
+        if elemento is None:
+            return "Operacion cancelada."
+
+        nombre = elemento["nombre"]
+        destino = elemento["ruta_original"]
+
+        mensaje = f"Restaurar {nombre} en {destino}?"
+
+        if not confirmar_operacion(stdscr, mensaje):
+            return "Operacion cancelada."
+
+        restaurar_archivo(elemento["identificador"])
+
+    except (OSError, ValueError, KeyError) as error:
+        return f"Error: {error}"
+
+    try:
+        actualizar_paneles(rutas, archivos, selecciones)
+    except OSError:
+        return "Elemento restaurado. Error al actualizar paneles."
+
+    return "Elemento restaurado correctamente."
