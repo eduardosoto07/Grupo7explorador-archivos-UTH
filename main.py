@@ -2,7 +2,11 @@
 import curses
 from pathlib import Path
 
-from controlador import transferir_archivo
+from controlador import (
+    crear_directorio,
+    renombrar_elemento,
+    transferir_archivo,
+)
 from interfaz import configurar_interfaz, mostrar_paneles
 from navegacion import (
     entrar_directorio,
@@ -59,7 +63,10 @@ def main(stdscr):
             stdscr.addnstr(
                 alto - 1,
                 2,
-                mensaje or "5: Copiar | 6: Mover",
+                mensaje or (
+                    "2: Renombrar | 5: Copiar | "
+                    "6: Mover | 7: Crear carpeta"
+                ),
                 ancho - 3,
             )
             stdscr.refresh()
@@ -133,6 +140,16 @@ def main(stdscr):
             except OSError as error:
                 mensaje = f"Error de acceso: {error}"
 
+        # Renombrar archivo o carpeta.
+        elif tecla == ord("2"):
+            mensaje = renombrar_elemento(
+                stdscr,
+                panel_activo,
+                rutas,
+                archivos,
+                selecciones,
+            )
+
         # Copiar archivo al panel contrario.
         elif tecla == ord("5"):
             mensaje = transferir_archivo(
@@ -152,6 +169,16 @@ def main(stdscr):
                 archivos,
                 selecciones,
                 mover=True,
+            )
+
+        # Crear una carpeta en el panel activo.
+        elif tecla == ord("7"):
+            mensaje = crear_directorio(
+                stdscr,
+                panel_activo,
+                rutas,
+                archivos,
+                selecciones,
             )
 
 

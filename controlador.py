@@ -1,7 +1,12 @@
 
-from dialogos import confirmar_operacion
+from dialogos import confirmar_operacion, solicitar_texto
 from navegacion import listar_archivos, mover_seleccion
-from operaciones import copiar_archivo, mover_archivo
+from operaciones import (
+    copiar_archivo,
+    crear_carpeta,
+    mover_archivo,
+    renombrar_archivo,
+)
 
 
 def actualizar_paneles(rutas, archivos, selecciones):
@@ -12,7 +17,7 @@ def actualizar_paneles(rutas, archivos, selecciones):
         selecciones[panel] = mover_seleccion(
             selecciones[panel],
             0,
-            len(archivos[panel])
+            len(archivos[panel]),
         )
 
 
@@ -48,3 +53,97 @@ def transferir_archivo(
         return "Operacion realizada. Error al actualizar paneles."
 
     return "Operacion realizada correctamente."
+
+
+def validar_nombre(nombre):
+    """Comprueba que el nombre sea valido."""
+    if not nombre or nombre in (".", ".."):
+        raise ValueError("Nombre no valido.")
+
+    if "/" in nombre or "\x00" in nombre:
+        raise ValueError("Introduce solamente un nombre.")
+
+    if len(nombre.encode("utf-8")) > 255:
+        raise ValueError("El nombre es demasiado largo.")
+
+    return nombre
+
+
+def renombrar_elemento(
+    stdscr, panel, rutas, archivos, selecciones
+):
+    """Coordina el cambio de nombre de un elemento."""
+    if not archivos[panel]:
+        return "No hay archivos seleccionados."
+
+    origen = archivos[panel][selecciones[panel]]
+
+    nuevo_nombre = solicitar_texto(
+        stdscr,
+        "RENOMBRAR ARCHIVO",
+        f"Nuevo nombre para: {origen.name}",
+    )
+
+    if nuevo_nombre is None:
+        return "Operacion cancelada."
+
+    try:
+        validar_nombre(nuevo_nombre)
+
+        if nuevo_nombre == origen.name:
+            return "El nombre no ha cambiado."
+
+        destino = origen.with_name(nuevo_nombre)
+
+        if not confirmar_operacion(
+            stdscr, f"Renombrar: {origen} -> {destino}?"
+        ):
+            return "Operacion cancelada."
+
+        renombrar_archivo(origen, nuevo_nombre)
+
+    except (OSError, ValueError) as error:
+        return f"Error: {error}"
+
+    try:
+        actualizar_paneles(rutas, archivos, selecciones)
+    except OSError:
+        return "Archivo renombrado. Error al actualizar paneles."
+
+    return "Archivo renombrado correctamente."
+
+
+def crear_directorio(
+    stdscr, panel, rutas, archivos, selecciones
+):
+    """Coordina la creacion de una carpeta."""
+    nombre = solicitar_texto(
+        stdscr,
+        "CREAR CARPETA",
+        "Introduce el nombre de la carpeta:",
+    )
+
+    if nombre is None:
+        return "Operacion cancelada."
+
+    try:
+        validar_nombre(nombre)
+
+        destino = rutas[panel] / nombre
+
+        if not confirmar_operacion(
+            stdscr, f"Crear carpeta: {destino}?"
+        ):
+            return "Operacion cancelada."
+
+        crear_carpeta(destino)
+
+    except (OSError, ValueError) as error:
+        return f"Error: {error}"
+
+    try:
+        actualizar_paneles(rutas, archivos, selecciones)
+    except OSError:
+        return "Carpeta creada. Error al actualizar paneles."
+
+    return "Carpeta creada correctamente."
