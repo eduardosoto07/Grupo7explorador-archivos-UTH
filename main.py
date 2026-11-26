@@ -23,6 +23,7 @@ from navegacion import (
     regresar_directorio,
 )
 from preferencias import obtener_archivos
+from vista_favoritos import seleccionar_favorito
 
 
 def cambiar_ruta(rutas, archivos, selecciones, panel, nueva_ruta):
@@ -87,7 +88,7 @@ def main(stdscr):
                 alto - 1,
                 2,
                 mensaje or (
-                    "P: Permisos | T: Tamano | "
+                    "F: Favoritos | P: Permisos | T: Tamano | "
                     "1: Config | 2: Ren | 3: Ver | "
                     "4: Buscar | 5: Copiar | 6: Mover | "
                     "7: Crear | 8: Eliminar | 9: Papelera"
@@ -103,6 +104,10 @@ def main(stdscr):
         # Salir del explorador.
         if tecla in (ord("q"), ord("Q")):
             break
+
+        # Redimensionar la terminal.
+        elif tecla == curses.KEY_RESIZE:
+            continue
 
         # Cambiar de panel.
         elif tecla == 9:
@@ -272,6 +277,30 @@ def main(stdscr):
                 archivos,
                 selecciones,
             )
+
+        # Administrar rutas favoritas.
+        elif tecla in (ord("f"), ord("F")):
+            try:
+                nueva_ruta = seleccionar_favorito(
+                    stdscr,
+                    rutas[panel_activo],
+                )
+
+                if nueva_ruta is not None:
+                    cambiar_ruta(
+                        rutas,
+                        archivos,
+                        selecciones,
+                        panel_activo,
+                        nueva_ruta,
+                    )
+
+                    mensaje = (
+                        f"Ruta favorita abierta: {nueva_ruta}"
+                    )
+
+            except (OSError, ValueError) as error:
+                mensaje = f"Error: {error}"
 
 
 if __name__ == "__main__":
