@@ -2,6 +2,7 @@
 import curses
 from pathlib import Path
 
+from controlador import transferir_archivo
 from interfaz import configurar_interfaz, mostrar_paneles
 from navegacion import (
     entrar_directorio,
@@ -30,7 +31,10 @@ def main(stdscr):
 
     panel_activo = 0
 
-    rutas = [Path.home(), Path.cwd()]
+    rutas = [
+        Path.home(),
+        Path.cwd(),
+    ]
 
     archivos = [
         listar_archivos(rutas[0]),
@@ -42,41 +46,52 @@ def main(stdscr):
 
     while True:
         mostrar_paneles(
-            stdscr, panel_activo, rutas,
-            archivos, selecciones
+            stdscr,
+            panel_activo,
+            rutas,
+            archivos,
+            selecciones,
         )
 
         alto, ancho = stdscr.getmaxyx()
 
-        if mensaje and alto >= 10 and ancho >= 50:
+        if alto >= 18 and ancho >= 50:
             stdscr.addnstr(
-                alto - 1, 2, mensaje, ancho - 3
+                alto - 1,
+                2,
+                mensaje or "5: Copiar | 6: Mover",
+                ancho - 3,
             )
             stdscr.refresh()
 
         tecla = stdscr.getch()
         mensaje = ""
 
+        # Salir del explorador.
         if tecla in (ord("q"), ord("Q")):
             break
 
+        # Cambiar de panel.
         elif tecla == 9:
             panel_activo = 1 - panel_activo
 
+        # Mover seleccion hacia arriba.
         elif tecla == curses.KEY_UP:
             selecciones[panel_activo] = mover_seleccion(
                 selecciones[panel_activo],
                 -1,
-                len(archivos[panel_activo])
+                len(archivos[panel_activo]),
             )
 
+        # Mover seleccion hacia abajo.
         elif tecla == curses.KEY_DOWN:
             selecciones[panel_activo] = mover_seleccion(
                 selecciones[panel_activo],
                 1,
-                len(archivos[panel_activo])
+                len(archivos[panel_activo]),
             )
 
+        # Entrar a un directorio.
         elif tecla in (10, 13, curses.KEY_ENTER):
             if archivos[panel_activo]:
                 elemento = archivos[panel_activo][
@@ -90,13 +105,17 @@ def main(stdscr):
                         mensaje = "Selecciona una carpeta."
                     else:
                         cambiar_ruta(
-                            rutas, archivos, selecciones,
-                            panel_activo, nueva_ruta
+                            rutas,
+                            archivos,
+                            selecciones,
+                            panel_activo,
+                            nueva_ruta,
                         )
 
                 except OSError as error:
                     mensaje = f"Error de acceso: {error}"
 
+        # Regresar al directorio anterior.
         elif tecla in (curses.KEY_BACKSPACE, 127, 8):
             try:
                 nueva_ruta = regresar_directorio(
@@ -104,12 +123,36 @@ def main(stdscr):
                 )
 
                 cambiar_ruta(
-                    rutas, archivos, selecciones,
-                    panel_activo, nueva_ruta
+                    rutas,
+                    archivos,
+                    selecciones,
+                    panel_activo,
+                    nueva_ruta,
                 )
 
             except OSError as error:
                 mensaje = f"Error de acceso: {error}"
+
+        # Copiar archivo al panel contrario.
+        elif tecla == ord("5"):
+            mensaje = transferir_archivo(
+                stdscr,
+                panel_activo,
+                rutas,
+                archivos,
+                selecciones,
+            )
+
+        # Mover archivo al panel contrario.
+        elif tecla == ord("6"):
+            mensaje = transferir_archivo(
+                stdscr,
+                panel_activo,
+                rutas,
+                archivos,
+                selecciones,
+                mover=True,
+            )
 
 
 if __name__ == "__main__":
