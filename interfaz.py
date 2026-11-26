@@ -1,6 +1,8 @@
 
 import curses
 
+from utilidades import obtener_informacion
+
 
 def configurar_interfaz():
     """Configura los colores y el cursor."""
@@ -58,22 +60,66 @@ def dibujar_panel(alto, ancho, fila, columna,
     ventana.refresh()
 
 
+def dibujar_propiedades(alto, ancho, fila, archivo):
+    """Muestra las propiedades del archivo seleccionado."""
+    ventana = curses.newwin(alto, ancho, fila, 0)
+
+    ventana.box()
+
+    ventana.addnstr(
+        0, 2, "PROPIEDADES DEL ARCHIVO",
+        ancho - 4, curses.color_pair(1)
+    )
+
+    if archivo is None:
+        ventana.addnstr(
+            1, 2, "No hay archivos disponibles", ancho - 4
+        )
+
+    else:
+        try:
+            datos = obtener_informacion(archivo)
+
+            lineas = [
+                f"Nombre: {datos['nombre']}",
+                f"Tamano: {datos['tamano']}",
+                f"Permisos: {datos['permisos']}",
+                f"Propietario: {datos['propietario']}",
+                f"Modificado: {datos['fecha']}",
+            ]
+
+            for fila_texto, texto in enumerate(lineas, start=1):
+                ventana.addnstr(
+                    fila_texto, 2, texto, ancho - 4
+                )
+
+        except OSError:
+            ventana.addnstr(
+                1, 2, "No se pudieron obtener las propiedades",
+                ancho - 4
+            )
+
+    ventana.refresh()
+
+
 def mostrar_paneles(stdscr, panel_activo, rutas,
                      archivos, selecciones):
-    """Organiza los dos paneles en la terminal."""
+    """Organiza los paneles y las propiedades."""
     stdscr.erase()
 
     alto, ancho = stdscr.getmaxyx()
 
-    if alto < 10 or ancho < 50:
+    if alto < 18 or ancho < 50:
         if ancho > 1:
-            stdscr.addnstr(0, 0, "Amplia la terminal", ancho - 1)
+            stdscr.addnstr(
+                0, 0, "Amplia la terminal", ancho - 1
+            )
 
         stdscr.refresh()
         return
 
     ancho_panel = ancho // 2
-    alto_panel = alto - 4
+    alto_panel = alto - 11
 
     stdscr.addstr(
         0, 2, "EXPLORADOR DE ARCHIVOS - UTH",
@@ -82,7 +128,8 @@ def mostrar_paneles(stdscr, panel_activo, rutas,
 
     stdscr.addnstr(
         alto - 2, 2,
-        "Flechas: Mover | TAB: Cambiar panel | Q: Salir",
+        "Flechas: Mover | ENTER: Abrir | "
+        "BACKSPACE: Regresar | TAB | Q: Salir",
         ancho - 3
     )
 
@@ -99,3 +146,12 @@ def mostrar_paneles(stdscr, panel_activo, rutas,
         "Panel derecho", panel_activo == 1,
         rutas[1], archivos[1], selecciones[1]
     )
+
+    archivo = None
+
+    if archivos[panel_activo]:
+        archivo = archivos[panel_activo][
+            selecciones[panel_activo]
+        ]
+
+    dibujar_propiedades(7, ancho, alto - 9, archivo)
