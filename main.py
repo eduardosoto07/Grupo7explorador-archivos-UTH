@@ -4,6 +4,7 @@ from pathlib import Path
 
 from controlador import (
     buscar_elemento,
+    configurar_explorador,
     crear_directorio,
     eliminar_elemento,
     recuperar_elemento,
@@ -14,18 +15,18 @@ from controlador import (
 from interfaz import configurar_interfaz, mostrar_paneles
 from navegacion import (
     entrar_directorio,
-    listar_archivos,
     mover_seleccion,
     regresar_directorio,
 )
+from preferencias import obtener_archivos
 
 
 def cambiar_ruta(rutas, archivos, selecciones, panel, nueva_ruta):
-    """Actualiza la ruta y el contenido de un panel."""
+    """Actualiza la ruta respetando las preferencias."""
     if nueva_ruta is None:
         return
 
-    nuevos_archivos = listar_archivos(nueva_ruta)
+    nuevos_archivos = obtener_archivos(nueva_ruta)
 
     rutas[panel] = nueva_ruta
     archivos[panel] = nuevos_archivos
@@ -45,8 +46,8 @@ def main(stdscr):
     ]
 
     archivos = [
-        listar_archivos(rutas[0]),
-        listar_archivos(rutas[1]),
+        obtener_archivos(rutas[0]),
+        obtener_archivos(rutas[1]),
     ]
 
     selecciones = [0, 0]
@@ -64,16 +65,31 @@ def main(stdscr):
         alto, ancho = stdscr.getmaxyx()
 
         if alto >= 18 and ancho >= 50:
+            stdscr.move(alto - 2, 0)
+            stdscr.clrtoeol()
+
+            stdscr.addnstr(
+                alto - 2,
+                2,
+                "Flechas: Mover | ENTER: Abrir | "
+                "BACKSPACE: Regresar | TAB | Q: Salir",
+                ancho - 3,
+            )
+
+            stdscr.move(alto - 1, 0)
+            stdscr.clrtoeol()
+
             stdscr.addnstr(
                 alto - 1,
                 2,
                 mensaje or (
-                    "2: Ren | 3: Ver | 4: Buscar | "
-                    "5: Copiar | 6: Mover | 7: Crear | "
-                    "8: Eliminar | 9: Papelera"
+                    "1: Config | 2: Ren | 3: Ver | "
+                    "4: Buscar | 5: Copiar | 6: Mover | "
+                    "7: Crear | 8: Eliminar | 9: Papelera"
                 ),
                 ancho - 3,
             )
+
             stdscr.refresh()
 
         tecla = stdscr.getch()
@@ -144,6 +160,15 @@ def main(stdscr):
 
             except OSError as error:
                 mensaje = f"Error de acceso: {error}"
+
+        # Configurar el explorador.
+        elif tecla == ord("1"):
+            mensaje = configurar_explorador(
+                stdscr,
+                rutas,
+                archivos,
+                selecciones,
+            )
 
         # Renombrar archivo o carpeta.
         elif tecla == ord("2"):

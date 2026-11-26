@@ -1,7 +1,7 @@
 
 from buscador import buscar_archivos
+from configuracion import mostrar_configuracion
 from dialogos import confirmar_operacion, solicitar_texto
-from navegacion import listar_archivos, mover_seleccion
 from operaciones import (
     copiar_archivo,
     crear_carpeta,
@@ -9,21 +9,46 @@ from operaciones import (
     renombrar_archivo,
 )
 from papelera import enviar_papelera, restaurar_archivo
+from preferencias import (
+    actualizar_vistas,
+    config,
+    obtener_archivos,
+)
 from visor import mostrar_visor
 from vista_buscador import seleccionar_resultado
 from vista_papelera import seleccionar_papelera
 
 
 def actualizar_paneles(rutas, archivos, selecciones):
-    """Actualiza el contenido de ambos paneles."""
-    for panel in range(2):
-        archivos[panel] = listar_archivos(rutas[panel])
+    """Actualiza ambos paneles aplicando las preferencias."""
+    actualizar_vistas(rutas, archivos, selecciones)
 
-        selecciones[panel] = mover_seleccion(
-            selecciones[panel],
-            0,
-            len(archivos[panel]),
-        )
+
+def configurar_explorador(
+    stdscr, rutas, archivos, selecciones
+):
+    """Modifica las preferencias de visualizacion."""
+    anteriores = (
+        config.criterio,
+        config.descendente,
+        config.mostrar_ocultos,
+    )
+
+    mostrar_configuracion(stdscr, config)
+
+    try:
+        actualizar_paneles(rutas, archivos, selecciones)
+
+    except (OSError, ValueError) as error:
+        (
+            config.criterio,
+            config.descendente,
+            config.mostrar_ocultos,
+        ) = anteriores
+
+        return f"Error: {error}"
+
+    return "Configuracion aplicada correctamente."
 
 
 def transferir_archivo(
@@ -44,15 +69,23 @@ def transferir_archivo(
 
     try:
         if mover:
+            ruta_real = origen.resolve()
+
+            for ruta in rutas:
+                if ruta.resolve().is_relative_to(ruta_real):
+                    return "No puedes mover una carpeta en uso."
+
             mover_archivo(origen, destino)
+
         else:
             copiar_archivo(origen, destino)
 
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RuntimeError) as error:
         return f"Error: {error}"
 
     try:
         actualizar_paneles(rutas, archivos, selecciones)
+
     except OSError:
         return "Operacion realizada. Error al actualizar paneles."
 
@@ -97,6 +130,12 @@ def renombrar_elemento(
         if nuevo_nombre == origen.name:
             return "El nombre no ha cambiado."
 
+        ruta_real = origen.resolve()
+
+        for ruta in rutas:
+            if ruta.resolve().is_relative_to(ruta_real):
+                return "No puedes renombrar una carpeta en uso."
+
         destino = origen.with_name(nuevo_nombre)
 
         if not confirmar_operacion(
@@ -106,11 +145,15 @@ def renombrar_elemento(
 
         renombrar_archivo(origen, nuevo_nombre)
 
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RuntimeError) as error:
         return f"Error: {error}"
 
     try:
         actualizar_paneles(rutas, archivos, selecciones)
+
+        if destino in archivos[panel]:
+            selecciones[panel] = archivos[panel].index(destino)
+
     except OSError:
         return "Archivo renombrado. Error al actualizar paneles."
 
@@ -146,6 +189,10 @@ def crear_directorio(
 
     try:
         actualizar_paneles(rutas, archivos, selecciones)
+
+        if destino in archivos[panel]:
+            selecciones[panel] = archivos[panel].index(destino)
+
     except OSError:
         return "Carpeta creada. Error al actualizar paneles."
 
@@ -180,6 +227,7 @@ def eliminar_elemento(
 
     try:
         actualizar_paneles(rutas, archivos, selecciones)
+
     except OSError:
         return "Elemento eliminado. Error al actualizar paneles."
 
@@ -211,6 +259,7 @@ def recuperar_elemento(
 
     try:
         actualizar_paneles(rutas, archivos, selecciones)
+
     except OSError:
         return "Elemento restaurado. Error al actualizar paneles."
 
@@ -241,7 +290,7 @@ def visualizar_elemento(
 def buscar_elemento(
     stdscr, panel, rutas, archivos, selecciones
 ):
-    """Busca elementos y navega al resultado seleccionado."""
+    """Busca elementos aplicando las preferencias actuales."""
     consulta = solicitar_texto(
         stdscr,
         "BUSCAR ARCHIVOS",
@@ -260,6 +309,7 @@ def buscar_elemento(
         resultados = buscar_archivos(
             ruta_busqueda,
             consulta,
+            mostrar_ocultos=config.mostrar_ocultos,
         )
 
         if not resultados:
@@ -276,8 +326,7 @@ def buscar_elemento(
             return "Busqueda cancelada."
 
         nueva_ruta = elemento.parent
-
-        nuevos_archivos = listar_archivos(nueva_ruta)
+        nuevos_archivos = obtener_archivos(nueva_ruta)
 
         if elemento not in nuevos_archivos:
             return "El elemento ya no esta disponible."
