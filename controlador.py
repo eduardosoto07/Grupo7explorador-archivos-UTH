@@ -8,6 +8,7 @@ from operaciones import (
     renombrar_archivo,
 )
 from papelera import enviar_papelera, restaurar_archivo
+from visor import mostrar_visor
 from vista_papelera import seleccionar_papelera
 
 
@@ -34,7 +35,6 @@ def transferir_archivo(
     destino = rutas[1 - panel] / origen.name
 
     accion = "Mover" if mover else "Copiar"
-
     mensaje = f"{accion}: {origen} -> {destino}?"
 
     if not confirmar_operacion(stdscr, mensaje):
@@ -130,7 +130,6 @@ def crear_directorio(
 
     try:
         validar_nombre(nombre)
-
         destino = rutas[panel] / nombre
 
         if not confirmar_operacion(
@@ -214,3 +213,24 @@ def recuperar_elemento(
         return "Elemento restaurado. Error al actualizar paneles."
 
     return "Elemento restaurado correctamente."
+
+
+def visualizar_elemento(
+    stdscr, panel, archivos, selecciones
+):
+    """Abre el elemento seleccionado en el visor."""
+    if not archivos[panel]:
+        return "No hay archivos seleccionados."
+
+    archivo = archivos[panel][selecciones[panel]]
+
+    try:
+        if not archivo.is_file():
+            return "Selecciona un archivo de texto."
+
+        mostrar_visor(stdscr, archivo)
+
+    except (OSError, ValueError) as error:
+        return f"Error: {error}"
+
+    return "Visor cerrado correctamente."

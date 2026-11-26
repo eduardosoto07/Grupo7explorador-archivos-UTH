@@ -8,6 +8,7 @@ from controlador import (
     recuperar_elemento,
     renombrar_elemento,
     transferir_archivo,
+    visualizar_elemento,
 )
 from interfaz import configurar_interfaz, mostrar_paneles
 from navegacion import (
@@ -66,9 +67,8 @@ def main(stdscr):
                 alto - 1,
                 2,
                 mensaje or (
-                    "2: Renombrar | 5: Copiar | "
-                    "6: Mover | 7: Crear | "
-                    "8: Eliminar | 9: Papelera"
+                    "2: Renombrar | 3: Ver | 5: Copiar | "
+                    "6: Mover | 7: Crear | 8: Eliminar | 9: Papelera"
                 ),
                 ancho - 3,
             )
@@ -85,7 +85,7 @@ def main(stdscr):
         elif tecla == 9:
             panel_activo = 1 - panel_activo
 
-        # Mover seleccion hacia arriba.
+        # Subir seleccion.
         elif tecla == curses.KEY_UP:
             selecciones[panel_activo] = mover_seleccion(
                 selecciones[panel_activo],
@@ -93,7 +93,7 @@ def main(stdscr):
                 len(archivos[panel_activo]),
             )
 
-        # Mover seleccion hacia abajo.
+        # Bajar seleccion.
         elif tecla == curses.KEY_DOWN:
             selecciones[panel_activo] = mover_seleccion(
                 selecciones[panel_activo],
@@ -143,7 +143,7 @@ def main(stdscr):
             except OSError as error:
                 mensaje = f"Error de acceso: {error}"
 
-        # Renombrar archivo o carpeta.
+        # Renombrar.
         elif tecla == ord("2"):
             mensaje = renombrar_elemento(
                 stdscr,
@@ -153,7 +153,16 @@ def main(stdscr):
                 selecciones,
             )
 
-        # Copiar al panel contrario.
+        # Visualizar archivo de texto.
+        elif tecla == ord("3"):
+            mensaje = visualizar_elemento(
+                stdscr,
+                panel_activo,
+                archivos,
+                selecciones,
+            )
+
+        # Copiar archivo.
         elif tecla == ord("5"):
             mensaje = transferir_archivo(
                 stdscr,
@@ -163,7 +172,7 @@ def main(stdscr):
                 selecciones,
             )
 
-        # Mover al panel contrario.
+        # Mover archivo.
         elif tecla == ord("6"):
             mensaje = transferir_archivo(
                 stdscr,
@@ -174,7 +183,7 @@ def main(stdscr):
                 mover=True,
             )
 
-        # Crear una carpeta.
+        # Crear carpeta.
         elif tecla == ord("7"):
             mensaje = crear_directorio(
                 stdscr,
@@ -184,7 +193,7 @@ def main(stdscr):
                 selecciones,
             )
 
-        # Enviar un elemento a la papelera.
+        # Enviar a la papelera.
         elif tecla == ord("8"):
             mensaje = eliminar_elemento(
                 stdscr,
@@ -194,7 +203,7 @@ def main(stdscr):
                 selecciones,
             )
 
-        # Consultar y restaurar desde la papelera.
+        # Consultar y restaurar papelera.
         elif tecla == ord("9"):
             mensaje = recuperar_elemento(
                 stdscr,
