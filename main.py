@@ -16,7 +16,12 @@ from controlador_extras import (
     consultar_tamano,
     modificar_permisos,
 )
-from interfaz import configurar_interfaz, mostrar_paneles
+from interfaz import (
+    ALTO_MINIMO,
+    ANCHO_MINIMO,
+    configurar_interfaz,
+    mostrar_paneles,
+)
 from navegacion import (
     entrar_directorio,
     mover_seleccion,
@@ -65,52 +70,29 @@ def main(stdscr):
             rutas,
             archivos,
             selecciones,
+            mensaje=mensaje,
         )
 
-        alto, ancho = stdscr.getmaxyx()
-
-        if alto >= 18 and ancho >= 50:
-            stdscr.move(alto - 2, 0)
-            stdscr.clrtoeol()
-
-            stdscr.addnstr(
-                alto - 2,
-                2,
-                "Flechas: Mover | ENTER: Abrir | "
-                "BACKSPACE: Regresar | TAB | Q: Salir",
-                ancho - 3,
-            )
-
-            stdscr.move(alto - 1, 0)
-            stdscr.clrtoeol()
-
-            stdscr.addnstr(
-                alto - 1,
-                2,
-                mensaje or (
-                    "F: Favoritos | P: Permisos | T: Tamano | "
-                    "1: Config | 2: Ren | 3: Ver | "
-                    "4: Buscar | 5: Copiar | 6: Mover | "
-                    "7: Crear | 8: Eliminar | 9: Papelera"
-                ),
-                ancho - 3,
-            )
-
-            stdscr.refresh()
-
         tecla = stdscr.getch()
-        mensaje = ""
 
         # Salir del explorador.
         if tecla in (ord("q"), ord("Q")):
             break
 
         # Redimensionar la terminal.
-        elif tecla == curses.KEY_RESIZE:
+        if tecla == curses.KEY_RESIZE:
             continue
 
+        # Evitar operaciones con una terminal muy pequena.
+        alto, ancho = stdscr.getmaxyx()
+
+        if alto < ALTO_MINIMO or ancho < ANCHO_MINIMO:
+            continue
+
+        mensaje = ""
+
         # Cambiar de panel.
-        elif tecla == 9:
+        if tecla == 9:
             panel_activo = 1 - panel_activo
 
         # Subir seleccion.
@@ -141,6 +123,7 @@ def main(stdscr):
 
                     if nueva_ruta is None:
                         mensaje = "Selecciona una carpeta."
+
                     else:
                         cambiar_ruta(
                             rutas,
