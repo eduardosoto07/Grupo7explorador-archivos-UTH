@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 from operaciones import mover_archivo
 
-RUTA_PAPELERA = Path.home() / ".papelera-explorador"
+RUTA_PAPELERA = Path.home() / ".papelera"
 
 
 def inicializar_papelera():
